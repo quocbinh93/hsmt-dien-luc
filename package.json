@@ -1,0 +1,16 @@
+{
+  "name": "hsmt-tracker",
+  "version": "1.0.0",
+  "description": "Hệ thống theo dõi gói thầu & tải HSMT ngành Điện (Cáp điện, Máy biến áp, Vỏ MBA, Trạm biến áp)",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js"
+  },
+  "dependencies": {
+    "cors": "^2.8.5",
+    "express": "^4.21.2",
+    "node-cron": "^3.0.3",
+    "playwright-core": "^1.66.1"
+  }
+}

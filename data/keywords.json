@@ -1,0 +1,44 @@
+[
+  {
+    "id": "kw-1",
+    "text": "cáp điện",
+    "category": "cap-dien",
+    "active": true
+  },
+  {
+    "id": "kw-2",
+    "text": "cáp ngầm trung thế",
+    "category": "cap-dien",
+    "active": true
+  },
+  {
+    "id": "kw-3",
+    "text": "máy biến áp",
+    "category": "may-bien-ap",
+    "active": true
+  },
+  {
+    "id": "kw-4",
+    "text": "vỏ máy biến áp",
+    "category": "vo-mba",
+    "active": true
+  },
+  {
+    "id": "kw-5",
+    "text": "vỏ thùng máy biến áp",
+    "category": "vo-mba",
+    "active": true
+  },
+  {
+    "id": "kw-6",
+    "text": "trạm biến áp",
+    "category": "tram-bien-ap",
+    "active": true
+  },
+  {
+    "id": "kw-7",
+    "text": "trạm kios",
+    "category": "tram-bien-ap",
+    "active": true
+  }
+]

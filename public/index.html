@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HSMT Điện Lực — Theo dõi Gói thầu & Tải Hồ sơ mời thầu</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-icon">⚡</div>
+        <div>
+          <h1>HSMT Điện Lực</h1>
+          <p class="subtitle">Cáp điện • Máy biến áp • Vỏ MBA • Trạm biến áp</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <div class="sync-status" id="syncStatus">Đang tải...</div>
+        <button class="btn btn-secondary" id="btnSyncReal">🌐 Quét thật (Playwright)</button>
+        <button class="btn btn-secondary" id="btnCheckNow">🔄 Kiểm tra hạn</button>
+        <button class="btn btn-primary" id="btnOpenAddModal">+ Thêm gói thầu</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- KPI Cards -->
+    <section class="stats-grid" id="statsGrid">
+      <div class="stat-card">
+        <span class="stat-label">Đang mở thầu</span>
+        <strong class="stat-value text-blue" id="statOpen">0</strong>
+        <span class="stat-hint">Tự động ẩn khi đóng thầu</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Sắp đóng thầu (≤ 3 ngày)</span>
+        <strong class="stat-value text-amber" id="statSoon">0</strong>
+        <span class="stat-hint">Cần ưu tiên chuẩn bị HSMT</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Đang quan tâm</span>
+        <strong class="stat-value text-green" id="statInterested">0</strong>
+        <span class="stat-hint" id="statInterestedHint">Vẫn hiện tiến độ dù đã đóng</span>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">HSMT đã tải về máy</span>
+        <strong class="stat-value text-purple" id="statDownloaded">0</strong>
+        <span class="stat-hint">Lưu tại thư mục downloads/</span>
+      </div>
+    </section>
+
+    <!-- Tabs & Filters -->
+    <section class="controls-bar">
+      <div class="tabs" id="viewTabs">
+        <button class="tab active" data-tab="active">Hiển thị chính</button>
+        <button class="tab" data-tab="open-only">Chỉ đang mở thầu</button>
+        <button class="tab" data-tab="interested">★ Đang quan tâm</button>
+        <button class="tab" data-tab="hidden-closed">Đã đóng (Đã ẩn) <span class="badge-muted" id="hiddenCountBadge">0</span></button>
+      </div>
+
+      <div class="filters-row">
+        <div class="category-pills" id="categoryPills">
+          <button class="pill active" data-cat="all">Tất cả ngành hàng</button>
+          <button class="pill" data-cat="cap-dien">Cáp điện</button>
+          <button class="pill" data-cat="may-bien-ap">Máy biến áp</button>
+          <button class="pill" data-cat="vo-mba">Vỏ máy biến áp</button>
+          <button class="pill" data-cat="tram-bien-ap">Trạm biến áp</button>
+        </div>
+        <div class="search-box">
+          <input type="text" id="searchInput" placeholder="Tìm theo tên gói thầu, mã TBMT, chủ đầu tư..." />
+        </div>
+      </div>
+    </section>
+
+    <!-- Notice banner -->
+    <div class="info-banner">
+      <span>ℹ️</span>
+      <div>
+        Hệ thống tự động kiểm tra thời gian đóng thầu hằng ngày lúc <strong>07:30</strong> (và mỗi giờ).
+        Gói thầu <strong>đã đóng thầu sẽ tự động ẩn</strong>; nếu bạn bấm nút <strong>★ Quan tâm</strong>, gói thầu sẽ <strong>vẫn hiển thị kèm tiến độ hiện tại</strong>.
+      </div>
+    </div>
+
+    <!-- Tender List -->
+    <section class="tender-list" id="tenderList">
+      <div class="loading">Đang tải danh sách gói thầu...</div>
+    </section>
+  </main>
+
+  <!-- Modal Thêm gói thầu -->
+  <div class="modal-backdrop hidden" id="addModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h2>Thêm gói thầu mới</h2>
+        <button class="btn-close" id="btnCloseAddModal">✕</button>
+      </div>
+      <form id="addTenderForm" class="modal-body">
+        <div class="form-row">
+          <label>Mã TBMT (từ muasamcong.mof.gov.vn)</label>
+          <input type="text" name="notifyNo" placeholder="VD: IB2600590001-00" />
+        </div>
+        <div class="form-row">
+          <label>Tên gói thầu *</label>
+          <textarea name="bidName" rows="2" required placeholder="VD: Cung cấp máy biến áp 1000kVA và cáp ngầm trung thế 24kV..."></textarea>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label>Nhóm thiết bị</label>
+            <select name="category">
+              <option value="cap-dien">Cáp điện</option>
+              <option value="may-bien-ap">Máy biến áp</option>
+              <option value="vo-mba">Vỏ máy biến áp</option>
+              <option value="tram-bien-ap">Trạm biến áp</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label>Thời điểm đóng thầu *</label>
+            <input type="datetime-local" name="bidCloseDate" required />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label>Chủ đầu tư / Bên mời thầu</label>
+            <input type="text" name="investor" placeholder="VD: Công ty Điện lực..." />
+          </div>
+          <div class="form-row">
+            <label>Địa điểm</label>
+            <input type="text" name="location" placeholder="VD: Hà Nội / TP.HCM" />
+          </div>
+        </div>
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label>Giá dự toán (VNĐ)</label>
+            <input type="number" name="estimatedPrice" placeholder="VD: 5000000000" />
+          </div>
+          <div class="form-row checkbox-row">
+            <label>
+              <input type="checkbox" name="interested" checked />
+              Đánh dấu <strong>Quan tâm</strong> ngay
+            </label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" id="btnCancelAdd">Hủy</button>
+          <button type="submit" class="btn btn-primary">Lưu gói thầu</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast notification -->
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
