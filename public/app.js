@@ -538,5 +538,127 @@ document.getElementById('btnRunBocTach').addEventListener('click', async () => {
   }
 });
 
+// --- Quản lý Nhóm ngành & Từ khóa (tự ghép khung ngành) ---
+const categoriesModal = document.getElementById('categoriesModal');
+const categoriesListEl = document.getElementById('categoriesList');
+const categoryPillsEl = document.getElementById('categoryPills');
+let currentCategories = [];
+
+function renderCategoryPills(cats) {
+  if (!cats || !cats.length) return;
+  currentCategories = cats;
+  categoryPillsEl.innerHTML = [
+    `<button class="pill ${currentCategory === 'all' ? 'active' : ''}" data-cat="all">Tất cả ngành hàng</button>`,
+    ...cats.map(c => `<button class="pill ${currentCategory === c.id ? 'active' : ''}" data-cat="${c.id}">${c.name}</button>`)
+  ].join('');
+}
+
+function renderCategoriesManager(cats) {
+  categoriesListEl.innerHTML = cats.map(c => `
+    <div style="border:1px solid #e2e8f0; border-radius:10px; padding:12px; background:#f8fafc;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+        <strong>🏷️ ${c.name}</strong>
+        <button class="btn btn-outline" style="padding:4px 10px; font-size:12px; color:#dc2626;" onclick="deleteCategory('${c.id}')">Xóa ngành</button>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <input type="text" id="cat-kw-${c.id}" value="${(c.keywords || []).join(', ').replace(/"/g, '&quot;')}" style="flex:1; padding:6px 10px; border:1px solid #cbd5e1; border-radius:6px; font-size:13px;" placeholder="Nhập từ khóa cách nhau bằng dấu phẩy..." />
+        <button class="btn btn-primary" style="padding:6px 12px; font-size:12.5px;" onclick="saveCategoryKeywords('${c.id}')">Lưu từ khóa</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+async function loadCategoriesUI() {
+  if (isStaticMode) {
+    const saved = JSON.parse(localStorage.getItem('hsmt_categories') || 'null') || [
+      { id: 'cap-dien', name: 'Cáp điện', keywords: ['cáp điện', 'cáp ngầm', 'cáp trung thế', 'cáp hạ thế'] },
+      { id: 'may-bien-ap', name: 'Máy biến áp', keywords: ['máy biến áp', 'mba', 'biến áp phân phối'] },
+      { id: 'vo-mba', name: 'Vỏ máy biến áp', keywords: ['vỏ máy biến áp', 'vỏ thùng máy biến áp', 'cánh tản nhiệt'] },
+      { id: 'tram-bien-ap', name: 'Trạm biến áp', keywords: ['trạm biến áp', 'trạm kios', 'tủ rmu'] }
+    ];
+    renderCategoryPills(saved);
+    renderCategoriesManager(saved);
+    return;
+  }
+  const res = await fetch('/api/categories');
+  const cats = await res.json();
+  renderCategoryPills(cats);
+  renderCategoriesManager(cats);
+}
+
+window.saveCategoryKeywords = async (id) => {
+  const val = document.getElementById(`cat-kw-${id}`).value;
+  const kwArr = val.split(',').map(s => s.trim()).filter(Boolean);
+  if (isStaticMode) {
+    const updated = currentCategories.map(c => c.id === id ? { ...c, keywords: kwArr } : c);
+    localStorage.setItem('hsmt_categories', JSON.stringify(updated));
+    renderCategoryPills(updated);
+    renderCategoriesManager(updated);
+    showToast('✅ Đã lưu bộ từ khóa cho nhóm ngành!');
+    return;
+  }
+  const res = await fetch(`/api/categories/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ keywords: kwArr })
+  });
+  const cats = await res.json();
+  renderCategoryPills(cats);
+  renderCategoriesManager(cats);
+  showToast('✅ Đã cập nhật từ khóa & ghép lại khung ngành!');
+  fetchTenders();
+};
+
+window.deleteCategory = async (id) => {
+  if (isStaticMode) {
+    const updated = currentCategories.filter(c => c.id !== id);
+    localStorage.setItem('hsmt_categories', JSON.stringify(updated));
+    renderCategoryPills(updated);
+    renderCategoriesManager(updated);
+    return;
+  }
+  const res = await fetch(`/api/categories/${id}`, { method: 'DELETE' });
+  const cats = await res.json();
+  renderCategoryPills(cats);
+  renderCategoriesManager(cats);
+  showToast('Đã xóa nhóm ngành.');
+  fetchTenders();
+};
+
+document.getElementById('btnOpenCategories').addEventListener('click', () => {
+  categoriesModal.classList.remove('hidden');
+  loadCategoriesUI();
+});
+document.getElementById('btnCloseCategories').addEventListener('click', () => categoriesModal.classList.add('hidden'));
+
+document.getElementById('addCategoryForm').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = document.getElementById('newCatName').value.trim();
+  const keywords = document.getElementById('newCatKeywords').value.trim();
+  if (!name) return;
+  if (isStaticMode) {
+    const slug = 'nganh-' + Date.now();
+    const updated = [...currentCategories, { id: slug, name, keywords: keywords.split(',').map(s => s.trim()).filter(Boolean) }];
+    localStorage.setItem('hsmt_categories', JSON.stringify(updated));
+    renderCategoryPills(updated);
+    renderCategoriesManager(updated);
+    e.target.reset();
+    showToast(`✅ Đã thêm nhóm ngành "${name}"!`);
+    return;
+  }
+  const res = await fetch('/api/categories', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ name, keywords })
+  });
+  const cats = await res.json();
+  renderCategoryPills(cats);
+  renderCategoriesManager(cats);
+  e.target.reset();
+  showToast(`✅ Đã tạo nhóm ngành "${name}"!`);
+  fetchTenders();
+});
+
+loadCategoriesUI();
 fetchTenders();
 setInterval(fetchTenders, 60000);

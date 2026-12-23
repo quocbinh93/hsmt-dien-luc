@@ -18,6 +18,7 @@
       </div>
       <div class="topbar-actions">
         <div class="sync-status" id="syncStatus">Đang tải...</div>
+        <button class="btn btn-secondary" id="btnOpenCategories">⚙️ Nhóm ngành & Từ khóa</button>
         <button class="btn btn-secondary" id="btnOpenBocTach">📊 Bóc tách HSMT (Excel)</button>
         <button class="btn btn-secondary" id="btnSyncReal">🌐 Quét thật (Playwright)</button>
         <button class="btn btn-secondary" id="btnCheckNow">🔄 Kiểm tra hạn</button>
@@ -147,6 +148,36 @@
           <button type="submit" class="btn btn-primary">Lưu gói thầu</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal Quản lý Nhóm ngành & Từ khóa -->
+  <div class="modal-backdrop hidden" id="categoriesModal">
+    <div class="modal" style="max-width: 720px;">
+      <div class="modal-header">
+        <h2>⚙️ Quản lý Nhóm ngành &amp; Từ khóa tìm kiếm</h2>
+        <button class="btn-close" id="btnCloseCategories">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-banner" style="margin-bottom: 4px;">
+          <span>🏷️</span>
+          <div>
+            Tự tạo <strong>Nhóm ngành</strong> và ghép nhiều <strong>từ khóa</strong> (cách nhau bằng dấu phẩy). Khi bấm <strong>Quét thật (Playwright)</strong>, hệ thống sẽ tự quét và ghép gói thầu vào đúng khung ngành của bạn!
+          </div>
+        </div>
+        <form id="addCategoryForm" style="display:grid; grid-template-columns: 1fr 1.6fr auto; gap:8px; align-items:end;">
+          <div class="form-row">
+            <label>Tên nhóm ngành mới</label>
+            <input type="text" id="newCatName" required placeholder="VD: Tủ điện & Đóng cắt" />
+          </div>
+          <div class="form-row">
+            <label>Các từ khóa (cách nhau dấu phẩy)</label>
+            <input type="text" id="newCatKeywords" required placeholder="VD: tủ RMU, Recloser, LBS, tủ hạ thế" />
+          </div>
+          <button type="submit" class="btn btn-primary" style="height:38px;">+ Thêm ngành</button>
+        </form>
+        <div id="categoriesList" style="display:flex; flex-direction:column; gap:10px; max-height:360px; overflow:auto; margin-top:6px;"></div>
+      </div>
     </div>
   </div>
 

@@ -1,6 +1,6 @@
 const { chromium } = require('playwright-core');
 const fs = require('fs');
-const { loadTenders, saveTenders, loadKeywords, classifyCategory } = require('./tenderService');
+const { loadTenders, saveTenders, loadCategories, classifyCategory } = require('./tenderService');
 
 const EDGE_PATH = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
 const CHROME_PATH = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
@@ -36,8 +36,10 @@ function buildDirectHsmtUrl(item) {
  */
 async function syncRealTendersWithPlaywright(customKeywords = null) {
   const executablePath = findBrowserPath();
-  const keywords = customKeywords || loadKeywords().filter(k => k.active).map(k => k.text);
-  const uniqueKeywords = [...new Set(keywords)];
+  const categories = loadCategories();
+  const allCatKeywords = categories.flatMap(c => c.keywords || []);
+  const keywords = customKeywords || allCatKeywords;
+  const uniqueKeywords = [...new Set(keywords.map(k => k.trim()).filter(Boolean))].slice(0, 12);
 
   const browser = await chromium.launch({
     headless: true,
@@ -170,9 +172,13 @@ async function syncRealTendersWithPlaywright(customKeywords = null) {
       }
     }
 
-    // Chỉ giữ dữ liệu thật đúng ngành điện (loại bỏ dữ liệu mẫu hoặc gói không liên quan)
-    const kwRegex = /(cáp điện|cáp ngầm|cáp đồng|cáp nhôm|cáp hạ thế|cáp trung thế|máy biến áp|vỏ máy biến áp|vỏ thùng|trạm biến áp|trạm kios|\bmba\b|\btba\b)/i;
-    const merged = Array.from(existingByNo.values()).filter(t => t.isRealData && kwRegex.test(t.bidName));
+    // Chỉ giữ dữ liệu thật khớp với bất kỳ từ khóa nào trong các nhóm ngành của người dùng
+    const lowerKeywords = uniqueKeywords.map(k => k.toLowerCase());
+    const merged = Array.from(existingByNo.values()).filter(t => {
+      if (!t.isRealData) return false;
+      const name = (t.bidName || '').toLowerCase();
+      return lowerKeywords.some(k => name.includes(k));
+    });
     saveTenders(merged);
 
     // Đồng bộ sang public/data/tenders.json để Cloudflare Pages tự động cập nhật

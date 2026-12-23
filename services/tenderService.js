@@ -6,7 +6,31 @@ const DATA_DIR = path.join(__dirname, '..', 'data');
 const DOWNLOADS_DIR = path.join(__dirname, '..', 'downloads');
 const TENDERS_FILE = path.join(DATA_DIR, 'tenders.json');
 const KEYWORDS_FILE = path.join(DATA_DIR, 'keywords.json');
+const CATEGORIES_FILE = path.join(DATA_DIR, 'categories.json');
 const SYNC_LOG_FILE = path.join(DATA_DIR, 'sync-log.json');
+
+const DEFAULT_CATEGORIES = [
+  {
+    id: 'cap-dien',
+    name: 'Cáp điện',
+    keywords: ['cáp điện', 'cáp ngầm', 'cáp trung thế', 'cáp hạ thế', 'cáp đồng', 'cáp nhôm', 'cáp vặn xoắn', 'cáp chống cháy']
+  },
+  {
+    id: 'may-bien-ap',
+    name: 'Máy biến áp',
+    keywords: ['máy biến áp', 'mba', 'biến áp phân phối', 'biến áp khô', 'biến áp dầu']
+  },
+  {
+    id: 'vo-mba',
+    name: 'Vỏ máy biến áp',
+    keywords: ['vỏ máy biến áp', 'vỏ thùng máy biến áp', 'vỏ thùng mba', 'cánh tản nhiệt', 'vỏ trạm kios']
+  },
+  {
+    id: 'tram-bien-ap',
+    name: 'Trạm biến áp',
+    keywords: ['trạm biến áp', 'trạm kios', 'tba', 'tủ rmu', 'trạm hợp bộ']
+  }
+];
 
 const PROGRESS_STAGES = [
   { stage: 1, label: 'Đang mở thầu', short: 'Mở thầu' },
@@ -265,27 +289,61 @@ function downloadHsmtForTender(id) {
   return enrichTender(tenders[idx]);
 }
 
-function classifyCategory(bidName) {
+function loadCategories() {
+  ensureDirs();
+  if (!fs.existsSync(CATEGORIES_FILE)) {
+    fs.writeFileSync(CATEGORIES_FILE, JSON.stringify(DEFAULT_CATEGORIES, null, 2), 'utf8');
+    return DEFAULT_CATEGORIES;
+  }
+  try {
+    return JSON.parse(fs.readFileSync(CATEGORIES_FILE, 'utf8'));
+  } catch {
+    return DEFAULT_CATEGORIES;
+  }
+}
+
+function saveCategories(categories) {
+  ensureDirs();
+  fs.writeFileSync(CATEGORIES_FILE, JSON.stringify(categories, null, 2), 'utf8');
+  // Phân loại lại toàn bộ gói thầu theo khung ngành mới
+  const tenders = loadTenders();
+  const updated = tenders.map(t => {
+    const matched = classifyCategory(t.bidName, categories);
+    return { ...t, category: matched.category, categoryLabel: matched.categoryLabel };
+  });
+  saveTenders(updated);
+}
+
+function classifyCategory(bidName, customCategories = null) {
   const lower = (bidName || '').toLowerCase();
-  if (lower.includes('vỏ máy biến áp') || lower.includes('vỏ thùng') || lower.includes('vỏ trạm')) {
-    return { category: 'vo-mba', categoryLabel: 'Vỏ máy biến áp' };
+  const cats = customCategories || loadCategories();
+  // Ưu tiên khớp từ khóa dài nhất trước (VD: "vỏ máy biến áp" trước "máy biến áp")
+  let bestMatch = null;
+  let bestLen = 0;
+  for (const cat of cats) {
+    for (const kw of (cat.keywords || [])) {
+      const k = kw.trim().toLowerCase();
+      if (k && lower.includes(k) && k.length > bestLen) {
+        bestLen = k.length;
+        bestMatch = { category: cat.id, categoryLabel: cat.name };
+      }
+    }
   }
-  if (lower.includes('trạm biến áp') || lower.includes('trạm kios') || lower.includes('tba')) {
-    return { category: 'tram-bien-ap', categoryLabel: 'Trạm biến áp' };
-  }
-  if (lower.includes('máy biến áp') || lower.includes('mba')) {
-    return { category: 'may-bien-ap', categoryLabel: 'Máy biến áp' };
-  }
-  return { category: 'cap-dien', categoryLabel: 'Cáp điện' };
+  if (bestMatch) return bestMatch;
+  const fallback = cats[0] || { id: 'cap-dien', name: 'Cáp điện' };
+  return { category: fallback.id, categoryLabel: fallback.name };
 }
 
 module.exports = {
   DOWNLOADS_DIR,
   PROGRESS_STAGES,
+  DEFAULT_CATEGORIES,
   loadTenders,
   saveTenders,
   loadKeywords,
   saveKeywords,
+  loadCategories,
+  saveCategories,
   loadSyncLog,
   enrichTender,
   runDailyCheck,

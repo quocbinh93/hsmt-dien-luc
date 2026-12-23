@@ -11,6 +11,8 @@ const {
   saveTenders,
   loadKeywords,
   saveKeywords,
+  loadCategories,
+  saveCategories,
   loadSyncLog,
   enrichTender,
   runDailyCheck,
@@ -109,6 +111,7 @@ app.get('/api/tenders', (req, res) => {
     tenders: filtered,
     stats,
     stages: PROGRESS_STAGES,
+    categories: loadCategories(),
     syncLog: loadSyncLog()
   });
 });
@@ -272,6 +275,48 @@ app.delete('/api/keywords/:id', (req, res) => {
   const keywords = loadKeywords().filter(k => k.id !== req.params.id);
   saveKeywords(keywords);
   res.json({ ok: true });
+});
+
+// Quản lý Nhóm ngành & Từ khóa (tự ghép khung các ngành)
+app.get('/api/categories', (req, res) => {
+  res.json(loadCategories());
+});
+
+app.post('/api/categories', (req, res) => {
+  const { name, keywords = [] } = req.body;
+  if (!name || !name.trim()) return res.status(400).json({ error: 'Vui lòng nhập tên nhóm ngành' });
+  const cats = loadCategories();
+  const slug = name.trim().toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `nganh-${Date.now()}`;
+  const kwList = Array.isArray(keywords)
+    ? keywords.map(k => String(k).trim()).filter(Boolean)
+    : String(keywords).split(',').map(k => k.trim()).filter(Boolean);
+  const newCat = { id: slug, name: name.trim(), keywords: kwList.length ? kwList : [name.trim().toLowerCase()] };
+  cats.push(newCat);
+  saveCategories(cats);
+  res.status(201).json(cats);
+});
+
+app.patch('/api/categories/:id', (req, res) => {
+  const cats = loadCategories();
+  const idx = cats.findIndex(c => c.id === req.params.id);
+  if (idx === -1) return res.status(404).json({ error: 'Không tìm thấy nhóm ngành' });
+  const { name, keywords } = req.body;
+  if (name && name.trim()) cats[idx].name = name.trim();
+  if (keywords !== undefined) {
+    cats[idx].keywords = Array.isArray(keywords)
+      ? keywords.map(k => String(k).trim()).filter(Boolean)
+      : String(keywords).split(',').map(k => k.trim()).filter(Boolean);
+  }
+  saveCategories(cats);
+  res.json(cats);
+});
+
+app.delete('/api/categories/:id', (req, res) => {
+  const cats = loadCategories().filter(c => c.id !== req.params.id);
+  saveCategories(cats);
+  res.json(cats);
 });
 
 app.listen(PORT, () => {
