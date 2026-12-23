@@ -1,0 +1,49 @@
+[
+  {
+    "id": "cap-dien",
+    "name": "Cáp điện",
+    "keywords": [
+      "cáp điện",
+      "cáp ngầm",
+      "cáp trung thế",
+      "cáp hạ thế",
+      "cáp đồng",
+      "cáp nhôm",
+      "cáp vặn xoắn",
+      "cáp chống cháy"
+    ]
+  },
+  {
+    "id": "may-bien-ap",
+    "name": "Máy biến áp",
+    "keywords": [
+      "máy biến áp",
+      "mba",
+      "biến áp phân phối",
+      "biến áp khô",
+      "biến áp dầu"
+    ]
+  },
+  {
+    "id": "vo-mba",
+    "name": "Vỏ máy biến áp",
+    "keywords": [
+      "vỏ máy biến áp",
+      "vỏ thùng máy biến áp",
+      "vỏ thùng mba",
+      "cánh tản nhiệt",
+      "vỏ trạm kios"
+    ]
+  },
+  {
+    "id": "tram-bien-ap",
+    "name": "Trạm biến áp",
+    "keywords": [
+      "trạm biến áp",
+      "trạm kios",
+      "tba",
+      "tủ rmu",
+      "trạm hợp bộ"
+    ]
+  }
+]
