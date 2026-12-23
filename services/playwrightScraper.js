@@ -8,6 +8,8 @@ const CHROME_PATH = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe'
 function findBrowserPath() {
   if (fs.existsSync(EDGE_PATH)) return EDGE_PATH;
   if (fs.existsSync(CHROME_PATH)) return CHROME_PATH;
+  if (fs.existsSync('/usr/bin/google-chrome')) return '/usr/bin/google-chrome';
+  if (fs.existsSync('/usr/bin/chromium-browser')) return '/usr/bin/chromium-browser';
   return undefined;
 }
 
@@ -168,9 +170,15 @@ async function syncRealTendersWithPlaywright(customKeywords = null) {
       }
     }
 
-    // Chỉ giữ dữ liệu thật (loại bỏ hoàn toàn dữ liệu mẫu cũ)
-    const merged = Array.from(existingByNo.values()).filter(t => t.isRealData);
+    // Chỉ giữ dữ liệu thật đúng ngành điện (loại bỏ dữ liệu mẫu hoặc gói không liên quan)
+    const kwRegex = /(cáp điện|cáp ngầm|cáp đồng|cáp nhôm|cáp hạ thế|cáp trung thế|máy biến áp|vỏ máy biến áp|vỏ thùng|trạm biến áp|trạm kios|\bmba\b|\btba\b)/i;
+    const merged = Array.from(existingByNo.values()).filter(t => t.isRealData && kwRegex.test(t.bidName));
     saveTenders(merged);
+
+    // Đồng bộ sang public/data/tenders.json để Cloudflare Pages tự động cập nhật
+    const publicDataDir = require('path').join(__dirname, '..', 'public', 'data');
+    if (!fs.existsSync(publicDataDir)) fs.mkdirSync(publicDataDir, { recursive: true });
+    fs.writeFileSync(require('path').join(publicDataDir, 'tenders.json'), JSON.stringify(merged, null, 2), 'utf8');
 
     return {
       ok: true,
