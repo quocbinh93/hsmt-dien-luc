@@ -1,10 +1,10 @@
 {
-  "lastCheckAt": "2026-12-23T05:46:04.647Z",
+  "lastCheckAt": "2026-12-23T05:54:38.214Z",
   "source": "startup",
   "status": "ok",
   "openCount": 40,
   "watchedClosedCount": 0,
   "hiddenClosedCount": 26,
-  "newlyClosedCount": 15,
+  "newlyClosedCount": 0,
   "message": "Đã kiểm tra 66 gói thầu: 40 đang mở, 0 đã đóng (đang quan tâm), 26 đã đóng (tự động ẩn)."
 }
