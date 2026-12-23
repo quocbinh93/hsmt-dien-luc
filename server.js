@@ -3,6 +3,7 @@ const cors = require('cors');
 const path = require('path');
 const fs = require('fs');
 const cron = require('node-cron');
+const multer = require('multer');
 const {
   DOWNLOADS_DIR,
   PROGRESS_STAGES,
@@ -17,6 +18,18 @@ const {
   classifyCategory
 } = require('./services/tenderService');
 const { syncRealTendersWithPlaywright } = require('./services/playwrightScraper');
+const { DEFAULT_UPLOAD_DIR, ensureUploadDir, runFullBocTachPipeline } = require('./services/bocTachService');
+
+ensureUploadDir();
+const upload = multer({
+  storage: multer.diskStorage({
+    destination: (req, file, cb) => cb(null, ensureUploadDir()),
+    filename: (req, file, cb) => {
+      const original = Buffer.from(file.originalname, 'latin1').toString('utf8');
+      cb(null, original.replace(/[<>:"/\\|?*]/g, '_'));
+    }
+  })
+});
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -203,6 +216,41 @@ app.post('/api/check-now', (req, res) => {
 app.post('/api/sync-real', async (req, res) => {
   const result = await syncRealTendersWithPlaywright();
   res.status(result.ok ? 200 : 502).json(result);
+});
+
+// --- Skill boc_tach_HSDT: Tải lên PDF/DOCX & Bóc tách 4 giai đoạn -> Excel ---
+app.get('/api/boctach/files', (req, res) => {
+  const dir = (req.query.targetDir && req.query.targetDir.trim()) || ensureUploadDir();
+  if (!fs.existsSync(dir)) return res.json({ dir, files: [], excelReady: false, auditReady: false });
+  const files = fs.readdirSync(dir).filter(f => /\.(pdf|docx)$/i.test(f));
+  const excelReady = fs.existsSync(path.join(dir, 'Ket_qua_Boc_tach_HSMT.xlsx'));
+  const auditReady = fs.existsSync(path.join(dir, '_boc_tach_audit', 'audit_report.md'));
+  res.json({ dir, files, excelReady, auditReady });
+});
+
+app.post('/api/boctach/upload', upload.array('files', 50), (req, res) => {
+  const uploaded = (req.files || []).map(f => f.filename);
+  res.json({ ok: true, count: uploaded.length, files: uploaded, dir: DEFAULT_UPLOAD_DIR });
+});
+
+app.post('/api/boctach/run', async (req, res) => {
+  const { targetDir } = req.body || {};
+  const result = await runFullBocTachPipeline(targetDir);
+  res.status(result.ok ? 200 : 400).json(result);
+});
+
+app.get('/api/boctach/excel', (req, res) => {
+  const dir = (req.query.targetDir && req.query.targetDir.trim()) || ensureUploadDir();
+  const excelPath = path.join(dir, 'Ket_qua_Boc_tach_HSMT.xlsx');
+  if (!fs.existsSync(excelPath)) return res.status(404).json({ error: 'Chưa có file Excel kết quả.' });
+  res.download(excelPath, 'Ket_qua_Boc_tach_HSMT.xlsx');
+});
+
+app.get('/api/boctach/audit', (req, res) => {
+  const dir = (req.query.targetDir && req.query.targetDir.trim()) || ensureUploadDir();
+  const auditPath = path.join(dir, '_boc_tach_audit', 'audit_report.md');
+  if (!fs.existsSync(auditPath)) return res.status(404).json({ error: 'Chưa có báo cáo Audit.' });
+  res.type('text/plain; charset=utf-8').send(fs.readFileSync(auditPath, 'utf8'));
 });
 
 // Quản lý từ khóa theo dõi (cáp điện, máy biến áp, vỏ máy biến áp, trạm biến áp...)

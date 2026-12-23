@@ -1,4 +1,5 @@
 node_modules/
 downloads/
+hsmt_uploads/
 .DS_Store
 *.log

@@ -462,5 +462,81 @@ document.getElementById('addTenderForm').addEventListener('submit', async (e) =>
   }
 });
 
+// --- Modal Bóc tách HSMT (Skill boc_tach_HSDT) ---
+const bocTachModal = document.getElementById('bocTachModal');
+const bocTachFileList = document.getElementById('bocTachFileList');
+const bocTachDirInput = document.getElementById('bocTachDirInput');
+const bocTachLog = document.getElementById('bocTachLog');
+const btnDownloadExcel = document.getElementById('btnDownloadExcel');
+const btnViewAudit = document.getElementById('btnViewAudit');
+
+async function refreshBocTachFiles() {
+  if (isStaticMode) {
+    bocTachFileList.innerHTML = 'ℹ️ Tính năng bóc tách PDF/DOCX bằng PowerShell/PdfPig chạy trên bản cục bộ (<strong>http://localhost:3000</strong>).';
+    return;
+  }
+  const dir = bocTachDirInput.value.trim();
+  const q = dir ? `?targetDir=${encodeURIComponent(dir)}` : '';
+  const res = await fetch(`/api/boctach/files${q}`);
+  const data = await res.json();
+  if (data.files && data.files.length) {
+    bocTachFileList.innerHTML = `<strong>Thư mục:</strong> ${data.dir}<br/><strong>Đã có ${data.files.length} file E-HSMT:</strong> ${data.files.join(', ')}`;
+  } else {
+    bocTachFileList.innerHTML = `<strong>Thư mục:</strong> ${data.dir}<br/>Chưa có file .pdf hoặc .docx nào. Hãy chọn file ở trên để tải lên.`;
+  }
+  btnDownloadExcel.href = `/api/boctach/excel${q}`;
+  btnViewAudit.href = `/api/boctach/audit${q}`;
+  btnDownloadExcel.classList.toggle('hidden', !data.excelReady);
+  btnViewAudit.classList.toggle('hidden', !data.auditReady);
+}
+
+document.getElementById('btnOpenBocTach').addEventListener('click', () => {
+  bocTachModal.classList.remove('hidden');
+  refreshBocTachFiles();
+});
+document.getElementById('btnCloseBocTach').addEventListener('click', () => bocTachModal.classList.add('hidden'));
+bocTachDirInput.addEventListener('change', refreshBocTachFiles);
+
+document.getElementById('btnUploadBocTach').addEventListener('click', async () => {
+  if (isStaticMode) return showToast('Vui lòng dùng trên http://localhost:3000');
+  const input = document.getElementById('bocTachFileInput');
+  if (!input.files.length) return showToast('Vui lòng chọn ít nhất 1 file PDF hoặc DOCX.');
+  const fd = new FormData();
+  for (const f of input.files) fd.append('files', f);
+  const res = await fetch('/api/boctach/upload', { method: 'POST', body: fd });
+  const data = await res.json();
+  showToast(`✅ Đã tải lên ${data.count} file E-HSMT!`);
+  input.value = '';
+  refreshBocTachFiles();
+});
+
+document.getElementById('btnRunBocTach').addEventListener('click', async () => {
+  if (isStaticMode) return showToast('Vui lòng chạy trên http://localhost:3000');
+  const btn = document.getElementById('btnRunBocTach');
+  btn.disabled = true;
+  btn.textContent = '⏳ Đang bóc tách & kiểm toán...';
+  bocTachLog.classList.remove('hidden');
+  bocTachLog.textContent = 'Đang chạy 4 giai đoạn: Đổi tên -> Bóc tách PdfPig -> Kiểm toán 2 lớp -> Xuất Excel...';
+  try {
+    const res = await fetch('/api/boctach/run', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ targetDir: bocTachDirInput.value.trim() || undefined })
+    });
+    const data = await res.json();
+    showToast(data.message);
+    const logLines = (data.steps || []).map(s =>
+      `[Giai đoạn ${s.stage}: ${s.name}] => ${s.ok ? 'OK' : 'FAIL (code ' + s.code + ')'}\n${s.stdout || s.stderr || ''}`
+    ).join('\n\n');
+    bocTachLog.textContent = logLines || data.message;
+    refreshBocTachFiles();
+  } catch (e) {
+    bocTachLog.textContent = 'Lỗi: ' + e.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = '⚙️ Chạy Bóc tách & Xuất Excel';
+  }
+});
+
 fetchTenders();
 setInterval(fetchTenders, 60000);

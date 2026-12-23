@@ -18,6 +18,7 @@
       </div>
       <div class="topbar-actions">
         <div class="sync-status" id="syncStatus">Đang tải...</div>
+        <button class="btn btn-secondary" id="btnOpenBocTach">📊 Bóc tách HSMT (Excel)</button>
         <button class="btn btn-secondary" id="btnSyncReal">🌐 Quét thật (Playwright)</button>
         <button class="btn btn-secondary" id="btnCheckNow">🔄 Kiểm tra hạn</button>
         <button class="btn btn-primary" id="btnOpenAddModal">+ Thêm gói thầu</button>
@@ -146,6 +147,44 @@
           <button type="submit" class="btn btn-primary">Lưu gói thầu</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal Bóc tách HSMT (Skill boc_tach_HSDT) -->
+  <div class="modal-backdrop hidden" id="bocTachModal">
+    <div class="modal" style="max-width: 720px;">
+      <div class="modal-header">
+        <h2>📊 Bóc tách HSMT PDF/DOCX → Excel 5 Sheet (Skill boc_tach_HSDT)</h2>
+        <button class="btn-close" id="btnCloseBocTach">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="info-banner" style="margin-bottom: 4px;">
+          <span>⚡</span>
+          <div>
+            Tự động chạy đủ <strong>4 giai đoạn</strong>: 1. Đổi tên theo Số hiệu &amp; xóa trùng → 2. Bóc tách Phạm vi dây cáp điện &amp; Tiêu chí đánh giá → 3. Kiểm toán 2 lớp (Audit) → 4. Xuất <strong>Ket_qua_Boc_tach_HSMT.xlsx</strong> (5 sheet).
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Tải lên file E-HSMT (.pdf / .docx) từ máy tính:</label>
+          <div style="display:flex; gap:8px; align-items:center;">
+            <input type="file" id="bocTachFileInput" multiple accept=".pdf,.docx" style="flex:1;" />
+            <button type="button" class="btn btn-outline" id="btnUploadBocTach">⬆ Tải file lên</button>
+          </div>
+        </div>
+        <div class="form-row">
+          <label>Hoặc nhập đường dẫn thư mục chứa file PDF/DOCX trên máy (để trống = dùng thư mục vừa tải lên):</label>
+          <input type="text" id="bocTachDirInput" placeholder="VD: C:\Users\Binh\Desktop\HSMT\hsmt_uploads" />
+        </div>
+        <div id="bocTachFileList" style="font-size:13px; color:#475569; background:#f8fafc; padding:10px; border-radius:8px; border:1px solid #e2e8f0;">
+          Đang kiểm tra danh sách file...
+        </div>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <button type="button" class="btn btn-primary" id="btnRunBocTach">⚙️ Chạy Bóc tách &amp; Xuất Excel</button>
+          <a class="btn btn-download hidden" id="btnDownloadExcel" href="/api/boctach/excel" download>⬇ Tải Ket_qua_Boc_tach_HSMT.xlsx</a>
+          <a class="btn btn-outline hidden" id="btnViewAudit" href="/api/boctach/audit" target="_blank">📄 Xem Báo cáo Audit</a>
+        </div>
+        <pre id="bocTachLog" class="hidden" style="background:#0f172a; color:#e2e8f0; padding:12px; border-radius:8px; font-size:12px; max-height:220px; overflow:auto; white-space:pre-wrap;"></pre>
+      </div>
     </div>
   </div>
 
